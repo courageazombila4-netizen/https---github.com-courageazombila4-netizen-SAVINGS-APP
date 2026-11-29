@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SaveSmart GHS — Personal Savings App</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://jsdelivr.net"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --dark: #0f172a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --green: #10b981;
+      --red: #ef4444;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+    .app-shell { max-width: 460px; margin: 0 auto; min-height: 100vh; background: var(--bg); }
+    .hidden { display: none !important; }
+
+    /* Header */
+    .header {
+      background: var(--dark); color: white; padding: 20px 20px 30px;
+      border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-weight: 800; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+    .badge { background: rgba(255,255,255,0.15); padding: 5px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+
+    /* Cards & Layout */
+    .content { padding: 0 16px; margin-top: -18px; }
+    .card {
+      background: var(--card); border-radius: 18px; padding: 20px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    /* Wallet Hero Card */
+    .wallet-card {
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      color: white; border: none;
+    }
+    .wallet-label { font-size: 0.85rem; opacity: 0.85; font-weight: 500; }
+    .wallet-bal { font-size: 2.3rem; font-weight: 800; margin: 8px 0 14px; letter-spacing: -1px; }
+    .wallet-footer { display: flex; justify-content: space-between; font-size: 0.82rem; opacity: 0.95; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 12px; }
+
+    /* Progress Bar */
+    .progress-wrap { background: #e2e8f0; height: 10px; border-radius: 99px; overflow: hidden; margin: 10px 0; }
+    .progress-fill { background: var(--green); height: 100%; width: 0%; border-radius: 99px; transition: width 0.4s ease; }
+
+    /* Quick Action Grid */
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .action-tile {
+      background: white; border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+      text-align: center; cursor: pointer; transition: transform 0.15s;
+    }
+    .action-tile:active { transform: scale(0.97); }
+    .action-icon { font-size: 1.5rem; margin-bottom: 6px; display: block; }
+    .action-title { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+
+    /* Forms & Inputs */
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-top: 12px; }
+    input, select {
+      width: 100%; padding: 13px 14px; margin-top: 6px; border-radius: 12px;
+      border: 1px solid var(--border); font-size: 1rem; background: #f8fafc; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); background: white; }
+
+    .btn {
+      width: 100%; padding: 14px; margin-top: 16px; border-radius: 12px; border: none;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.6; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-green { background: var(--green); color: white; }
+    .btn-red { background: var(--red); color: white; }
+
+    /* Transaction Items */
+    .tx-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 13px 0; border-bottom: 1px solid var(--border);
+    }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-left { display: flex; align-items: center; gap: 12px; }
+    .tx-badge {
+      width: 40px; height: 40px; border-radius: 12px; display: flex;
+      align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem;
+    }
+    .bg-in { background: #d1fae5; color: var(--green); }
+    .bg-out { background: #fee2e2; color: var(--red); }
+    .amt-in { color: var(--green); font-weight: 700; }
+    .amt-out { color: var(--red); font-weight: 700; }
+
+    /* Bottom Navigation Bar */
+    .navbar {
+      position: fixed; bottom: 0; left: 0; right: 0; max-width: 460px; margin: 0 auto;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 10px 0 14px; z-index: 100;
+    }
+    .nav-item {
+      background: none; border: none; color: var(--muted); font-size: 0.75rem;
+      font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .nav-item.active { color: var(--primary); }
+    .nav-icon { font-size: 1.3rem; }
+
+    /* Auth Welcome Hero */
+    .auth-hero {
+      background: var(--dark); color: white; padding: 38px 24px 50px;
+      border-bottom-left-radius: 30px; border-bottom-right-radius: 30px; text-align: center;
+    }
+    .error-box { color: var(--red); font-size: 0.85rem; font-weight: 600; margin-top: 8px; }
+    .switch-text { text-align: center; font-size: 0.9rem; color: var(--muted); margin-top: 16px; }
+    .switch-text span { color: var(--primary); font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ==================== 1. AUTHENTICATION PAGES ==================== -->
+  <div id="authContainer">
+    <div class="auth-hero">
+      <div style="font-size:2.5rem; margin-bottom:6px;">💰</div>
+      <h1 style="margin:0; font-size:1.7rem;">SaveSmart GHS</h1>
+      <p style="opacity:0.8; font-size:0.9rem; margin-top:6px;">Build wealth consistently. Track every cedi.</p>
+      <button id="installBtn" class="btn btn-green hidden" style="max-width:220px; margin:14px auto 0; padding:10px; font-size:0.85rem;">📲 Install App on Phone</button>
+    </div>
+
+    <div class="content" style="margin-top:-26px;">
+      <!-- LOGIN PAGE -->
+      <div id="loginPage" class="card">
+        <h2 style="margin:0 0 4px;">Welcome Back</h2>
+        <p style="margin:0 0 12px; color:var(--muted); font-size:0.85rem;">Log in to access your savings vault.</p>
+        <div id="loginErr" class="error-box"></div>
+        <label>Email Address</label>
+        <input type="email" id="logEmail" placeholder="you@example.com" />
+        <label>Password</label>
+        <input type="password" id="logPass" placeholder="••••••••" />
+        <button class="btn btn-primary" id="btnLogin" onclick="handleLogin()">Log In</button>
+        <div class="switch-text">New here? <span onclick="showAuth('signup')">Create an Account</span></div>
+      </div>
+
+      <!-- SIGN UP PAGE -->
+      <div id="signupPage" class="card hidden">
+        <h2 style="margin:0 0 4px;">Create Account</h2>
+        <p style="margin:0 0 12px; color:var(--muted); font-size:0.85rem;">Start your personal savings journey today.</p>
+        <div id="signupErr" class="error-box"></div>
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="Kwame Mensah" />
+        <label>Phone Number</label>
+        <input type="tel" id="regPhone" placeholder="024 000 0000" />
+        <label>Email Address</label>
+        <input type="email" id="regEmail" placeholder="you@example.com" />
+        <label>Create Password (min 6 chars)</label>
+        <input type="password" id="regPass" placeholder="••••••••" />
+        <button class="btn btn-green" id="btnSignup" onclick="handleSignup()">Create My Account</button>
+        <div class="switch-text">Already have an account? <span onclick="showAuth('login')">Log In</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. MAIN APP PAGES ==================== -->
+  <div id="mainApp" class="hidden">
+    <div class="header">
+      <div class="header-top">
+        <div class="brand">💰 SaveSmart</div>
+        <div class="badge" id="headerGreeting">Hi, Saver</div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- PAGE 1: HOME DASHBOARD -->
+      <div id="tabHome">
+        <div class="card wallet-card">
+          <div class="wallet-label">Total Savings Balance</div>
+          <div class="wallet-bal" id="dashBalance">GHS 0.00</div>
+          <div class="wallet-footer">
+            <span id="dashGoalName">🎯 Emergency Fund</span>
+            <span id="dashGoalPct">0% Reached</span>
+          </div>
+        </div>
+
+        <div class="quick-grid">
+          <div class="action-tile" onclick="switchTab('tabTransact', 'Deposit')">
+            <span class="action-icon">➕</span>
+            <span class="action-title">Save Money</span>
+          </div>
+          <div class="action-tile" onclick="switchTab('tabTransact', 'Withdraw')">
+            <span class="action-icon">💸</span>
+            <span class="action-title">Withdraw</span>
+          </div>
+          <div class="action-tile" onclick="switchTab('tabGoals')">
+            <span class="action-icon">🎯</span>
+            <span class="action-title">Edit Target</span>
+          </div>
+          <div class="action-tile" onclick="switchTab('tabHistory')">
+            <span class="action-icon">📊</span>
+            <span class="action-title">Statements</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0; font-size:1rem;">Recent Activity</h3>
